@@ -23,6 +23,7 @@ use crate::ui::error_page::{create_error_page, update_error_page_message};
 use crate::ui::history_dialog::show_history_dialog;
 use crate::ui::info_panel::{create_info_panel, update_ignore_button_tooltip};
 use crate::ui::loading::create_loading_page;
+use crate::ui::mirror_refresh_dialog::show_mirror_refresh_dialog;
 use crate::ui::news_dialog::show_news_dialog;
 use crate::ui::no_updates::create_no_updates_page;
 use crate::ui::package_list::{
@@ -30,7 +31,7 @@ use crate::ui::package_list::{
 };
 use crate::ui::post_update_page::create_post_update_page;
 use crate::ui::settings_dialog::show_settings_dialog;
-use crate::ui::terminal_page::{create_terminal_page, run_command_in_dialog};
+use crate::ui::terminal_page::create_terminal_page;
 use crate::ui::toolbar::create_toolbar;
 use crate::ui::vulnerabilities_dialog::show_vulnerabilities_dialog;
 use gio::ListStore;
@@ -218,18 +219,19 @@ fn build_mirror_banner(window: &ApplicationWindow) -> GtkBox {
     let banner_for_refresh = banner.clone();
     let window_for_refresh = window.clone();
     refresh_button.connect_clicked(move |_| {
+        log_info!("mirror banner: Refresh mirrors clicked");
         let Some(command) = mirror_refresh_command() else {
+            show_error_dialog(
+                window_for_refresh.upcast_ref(),
+                "Mirror refresh unavailable",
+                "Install rate-mirrors or reflector to refresh the mirror list.",
+            );
             return;
         };
-        log_info!("mirror banner: Refresh mirrors clicked");
         let banner = banner_for_refresh.clone();
-        run_command_in_dialog(
-            window_for_refresh.upcast_ref::<gtk4::Window>(),
-            &command,
-            move || {
-                banner.set_visible(false);
-            },
-        );
+        show_mirror_refresh_dialog(window_for_refresh.upcast_ref(), command, move || {
+            banner.set_visible(false);
+        });
     });
     banner.append(&refresh_button);
 

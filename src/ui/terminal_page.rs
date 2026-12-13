@@ -40,19 +40,8 @@ pub fn create_terminal_page() -> GtkBox {
 
     main_box.append(&header_box);
 
-    let terminal = Terminal::new();
-    terminal.set_vexpand(true);
-    terminal.set_hexpand(true);
-    terminal.set_scrollback_lines(-1);
-
+    let (terminal, terminal_frame) = terminal_frame();
     terminal.set_font_scale(1.0);
-    terminal.set_audible_bell(false);
-    terminal.set_scroll_on_output(true);
-    terminal.set_scroll_on_keystroke(true);
-    terminal.set_scrollback_lines(1000);
-
-    let terminal_frame = gtk4::Frame::new(Some("Terminal"));
-    terminal_frame.set_child(Some(&terminal));
     terminal_frame.set_vexpand(true);
 
     main_box.append(&terminal_frame);
@@ -170,16 +159,7 @@ where
 
     content_area.append(&header);
 
-    let terminal = Terminal::new();
-    terminal.set_vexpand(true);
-    terminal.set_hexpand(true);
-    terminal.set_scrollback_lines(1000);
-    terminal.set_scroll_on_output(true);
-    terminal.set_scroll_on_keystroke(true);
-    terminal.set_audible_bell(false);
-
-    let frame = Frame::new(Some("Terminal"));
-    frame.set_child(Some(&terminal));
+    let (terminal, frame) = terminal_frame();
     frame.set_margin_start(12);
     frame.set_margin_end(12);
     frame.set_vexpand(true);
@@ -237,7 +217,21 @@ where
     spawn_terminal(&terminal, vec!["bash", "-lc", command]);
 }
 
-fn capture_terminal_output(terminal: &vte4::Terminal, label: &str) {
+pub(crate) fn terminal_frame() -> (Terminal, Frame) {
+    let terminal = Terminal::new();
+    terminal.set_vexpand(true);
+    terminal.set_hexpand(true);
+    terminal.set_scrollback_lines(1000);
+    terminal.set_scroll_on_output(true);
+    terminal.set_scroll_on_keystroke(true);
+    terminal.set_audible_bell(false);
+
+    let frame = Frame::new(Some("Terminal"));
+    frame.set_child(Some(&terminal));
+    return (terminal, frame);
+}
+
+pub(crate) fn capture_terminal_output(terminal: &Terminal, label: &str) {
     let Some(text) = terminal.text_format(Format::Text) else {
         return;
     };
@@ -247,6 +241,7 @@ fn capture_terminal_output(terminal: &vte4::Terminal, label: &str) {
         return;
     }
     log_info!("terminal output ({}):\n{}", label, trimmed);
+    return;
 }
 
 fn refresh_package_list(main_box: &GtkBox) {

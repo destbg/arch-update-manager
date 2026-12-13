@@ -10,6 +10,7 @@ pub mod history_dialog;
 pub mod info_panel;
 pub mod loading;
 pub mod main_window;
+mod mirror_refresh_dialog;
 pub mod news_dialog;
 pub mod no_updates;
 pub mod package_files_dialog;
