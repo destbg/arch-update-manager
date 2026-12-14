@@ -20,9 +20,8 @@ use crate::ui::dialogs::{
     create_progress_dialog, show_confirm_dialog, show_error_dialog, show_partial_upgrade_dialog,
 };
 use crate::ui::history_dialog::show_history_dialog;
-use crate::ui::main_window::{find_favorites_column, find_package_store, load_packages};
+use crate::ui::main_window::load_packages;
 use crate::ui::package_list::{save_unselected_from_store, update_statusbar};
-use crate::ui::settings_dialog::show_settings_dialog;
 use crate::ui::vulnerabilities_dialog::show_vulnerabilities_dialog;
 use gio::ListStore;
 use glib::clone;
@@ -258,19 +257,7 @@ pub fn create_toolbar(show_settings_button: bool) -> GtkBox {
             "Settings",
         )));
         settings_btn.set_tooltip_text(Some("Settings"));
-        settings_btn.connect_clicked(clone!(
-            #[weak]
-            toolbar,
-            move |_| {
-                log_info!("toolbar: Settings clicked");
-                if let Some(window) = toolbar.root().and_downcast::<ApplicationWindow>() {
-                    let settings = load_settings();
-                    let favorites_column = find_favorites_column(&window);
-                    let package_store = find_package_store(&window);
-                    show_settings_dialog(&window, &settings, favorites_column, package_store);
-                }
-            }
-        ));
+        settings_btn.set_action_name(Some("win.settings"));
         toolbar.append(&settings_btn);
     }
 

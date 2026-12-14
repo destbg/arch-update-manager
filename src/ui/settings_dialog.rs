@@ -22,7 +22,8 @@ use crate::{
     ui::{
         appimage_sources::build_appimage_sources_section,
         blacklist_dialog::show_manage_blacklist_dialog, dialogs::show_confirm_dialog,
-        favorites_dialog::show_manage_favorites_dialog, package_list::refresh_all_favorite_buttons,
+        favorites_dialog::show_manage_favorites_dialog, main_window::connect_mirror_refresh_button,
+        package_list::refresh_all_favorite_buttons,
     },
 };
 
@@ -31,6 +32,7 @@ pub fn show_settings_dialog(
     settings: &AppSettings,
     favorites_column: Option<gtk4::ColumnViewColumn>,
     package_store: Option<ListStore>,
+    mirror_banner: &gtk4::Box,
 ) {
     install_settings_css();
 
@@ -88,7 +90,7 @@ pub fn show_settings_dialog(
 
     let topbar_container = build_tab_container();
     let news_check = create_news_group(settings, &topbar_container);
-    let mirror_refresh_check = create_mirror_group(settings, &topbar_container);
+    let mirror_refresh_check = create_mirror_group(settings, &topbar_container, mirror_banner);
 
     let system_container = build_tab_container();
     let log_retention_spin = create_logs_group(settings, &system_container);
@@ -1268,17 +1270,26 @@ fn create_packages_group(
     return (enable_check, repo_checkboxes);
 }
 
-fn create_mirror_group(settings: &AppSettings, main_container: &gtk4::Box) -> gtk4::CheckButton {
+fn create_mirror_group(
+    settings: &AppSettings,
+    main_container: &gtk4::Box,
+    mirror_banner: &gtk4::Box,
+) -> gtk4::CheckButton {
     let section = create_preference_group(
         "Mirror List",
-        "Show a banner that offers to refresh the pacman mirror list when it gets old.",
+        "Refresh the pacman mirror list now or show a reminder when it gets old.",
     );
 
     let check = gtk4::CheckButton::with_label("Offer to refresh the mirror list");
     check.add_css_class("settings-check");
     check.set_active(settings.enable_mirror_refresh);
-
     section.append(&check);
+
+    let refresh_button = build_padded_button("Refresh mirrors now");
+    refresh_button.set_halign(gtk4::Align::Start);
+    connect_mirror_refresh_button(&refresh_button, mirror_banner);
+    section.append(&refresh_button);
+
     main_container.append(&section);
 
     return check;

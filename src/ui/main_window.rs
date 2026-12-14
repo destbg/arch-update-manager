@@ -64,15 +64,7 @@ pub fn build_ui(app: &Application) {
     if !decorations_disabled {
         let settings_button = Button::from_icon_name("preferences-system-symbolic");
         settings_button.set_tooltip_text(Some("Settings"));
-
-        let window_clone = window.clone();
-        settings_button.connect_clicked(move |_| {
-            log_info!("header: Settings clicked");
-            let settings = load_settings();
-            let favorites_column = find_favorites_column(&window_clone);
-            let package_store = find_package_store(&window_clone);
-            show_settings_dialog(&window_clone, &settings, favorites_column, package_store);
-        });
+        settings_button.set_action_name(Some("win.settings"));
 
         header_bar.pack_end(&settings_button);
 
@@ -154,6 +146,27 @@ pub fn build_ui(app: &Application) {
     });
 }
 
+pub(crate) fn connect_mirror_refresh_button(button: &Button, banner: &GtkBox) {
+    button.connect_clicked(glib::clone!(
+        #[weak]
+        banner,
+        move |button| {
+            let Some(parent) = button.root().and_downcast::<gtk4::Window>() else {
+                return;
+            };
+            let Some(command) = mirror_refresh_command() else {
+                show_error_dialog(
+                    &parent,
+                    "Mirror refresh unavailable",
+                    "Install rate-mirrors or reflector to refresh the mirror list.",
+                );
+                return;
+            };
+            show_mirror_refresh_dialog(&parent, command, move || banner.set_visible(false));
+        }
+    ));
+}
+
 fn start_initial_load(stack: Stack, content_box: GtkBox, window: ApplicationWindow) {
     let check_news = load_settings().check_arch_news;
 
@@ -172,7 +185,7 @@ fn start_initial_load(stack: Stack, content_box: GtkBox, window: ApplicationWind
     });
 }
 
-fn build_mirror_banner(window: &ApplicationWindow) -> GtkBox {
+fn build_mirror_banner() -> GtkBox {
     install_mirror_banner_css();
 
     let banner = GtkBox::new(Orientation::Horizontal, 12);
@@ -215,24 +228,7 @@ fn build_mirror_banner(window: &ApplicationWindow) -> GtkBox {
     let refresh_button = Button::with_label("Refresh mirrors");
     refresh_button.add_css_class("suggested-action");
     refresh_button.set_valign(gtk4::Align::Center);
-
-    let banner_for_refresh = banner.clone();
-    let window_for_refresh = window.clone();
-    refresh_button.connect_clicked(move |_| {
-        log_info!("mirror banner: Refresh mirrors clicked");
-        let Some(command) = mirror_refresh_command() else {
-            show_error_dialog(
-                window_for_refresh.upcast_ref(),
-                "Mirror refresh unavailable",
-                "Install rate-mirrors or reflector to refresh the mirror list.",
-            );
-            return;
-        };
-        let banner = banner_for_refresh.clone();
-        show_mirror_refresh_dialog(window_for_refresh.upcast_ref(), command, move || {
-            banner.set_visible(false);
-        });
-    });
+    connect_mirror_refresh_button(&refresh_button, &banner);
     banner.append(&refresh_button);
 
     let close_button = Button::from_icon_name("window-close-symbolic");
@@ -294,8 +290,25 @@ fn create_main_content(
     let separator = Separator::new(Orientation::Horizontal);
     content_box.append(&separator);
 
-    let mirror_banner = build_mirror_banner(window);
+    let mirror_banner = build_mirror_banner();
     content_box.append(&mirror_banner);
+
+    let settings_action = gio::SimpleAction::new("settings", None);
+    settings_action.connect_activate(glib::clone!(
+        #[weak]
+        window,
+        move |_, _| {
+            log_info!("Settings clicked");
+            show_settings_dialog(
+                &window,
+                &load_settings(),
+                find_favorites_column(&window),
+                find_package_store(&window),
+                &mirror_banner,
+            );
+        }
+    ));
+    window.add_action(&settings_action);
 
     let paned = Paned::new(Orientation::Vertical);
 
