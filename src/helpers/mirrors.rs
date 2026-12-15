@@ -131,6 +131,7 @@ fn run_refresh(command: &[&str], cancel: &Cancellable, tty: OwnedFd) -> Result<(
     staged
         .persist(&target)
         .context("Could not replace the mirror list")?;
+    let _ = writeln!(output, "\x1b[32mMirror list refreshed successfully.\x1b[0m");
     return Ok(());
 }
 
